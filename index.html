@@ -181,9 +181,9 @@
                         </div>
                         <div>
                             <label for="resp-id" class="block text-sm font-semibold text-zinc-800 mb-1.5">
-                                Desa <span class="text-unm-orange">*</span>
+                                Desa/Kelompok Tani <span class="text-unm-orange">*</span>
                             </label>
-                            <input type="text" id="resp-id" required placeholder="Contoh: Karossa"
+                            <input type="text" id="resp-id" required placeholder="Contoh: Karossa / Tani Bersama"
                                 class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:border-unm-orange focus:ring-2 focus:ring-unm-orange/20 outline-none transition text-sm">
                         </div>
                         <div>
@@ -565,7 +565,7 @@
                                     class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-sm font-mono">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-zinc-700 mb-1">Item ID Desa</label>
+                                <label class="block text-xs font-bold text-zinc-700 mb-1">Item ID Desa/Kelompok Tani</label>
                                 <input type="text" id="gform-entry-id" placeholder="123456789"
                                     class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-sm font-mono">
                             </div>
@@ -593,25 +593,105 @@
                 </div>
             </div>
 
-            <!-- TAB 3: REKAP JAWABAN & EKSPOR CSV -->
-            <div id="admin-tab-responses" class="hidden space-y-4">
+            <!-- TAB 3: REKAP JAWABAN & KONVERSI FAVORABLE / UNFAVORABLE -->
+            <div id="admin-tab-responses" class="hidden space-y-6">
+                <!-- Panel Konversi Favorable & Unfavorable (Nilai per Opsi Jawaban) -->
+                <div class="bg-white rounded-2xl border-2 border-unm-orange/30 p-6 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-unm-black text-unm-gold flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-unm-black">Konversi Favorable &amp; Unfavorable (Nilai per Opsi Jawaban)</h3>
+                                <p class="text-xs text-zinc-500">Atur status Favorable / Unfavorable dan tentukan nilai angka untuk setiap opsi jawaban pada rekap.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="saveScoringConfig()" class="px-4 py-2 rounded-xl bg-unm-orange hover:bg-unm-orangeDark text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan Nilai Konversi
+                            </button>
+                            <button type="button" onclick="toggleScoringPanel()" id="btn-toggle-scoring-panel" class="px-3 py-2 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-100 text-xs font-semibold transition">
+                                Sembunyikan Panel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="scoring-config-body" class="space-y-4">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+                            <div class="lg:col-span-6">
+                                <label for="scoring-question-select" class="block text-xs font-bold uppercase text-zinc-600 mb-1">
+                                    Pilih Pertanyaan Kuesioner
+                                </label>
+                                <select id="scoring-question-select" onchange="selectScoringQuestion(this.value)"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-xs sm:text-sm bg-white font-semibold"></select>
+                            </div>
+                            <div class="lg:col-span-6 flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="applyScoringPresetToCurrent('favorable')"
+                                    class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-arrow-up-wide-short mr-1"></i> Set Favorable (N..1)
+                                </button>
+                                <button type="button" onclick="applyScoringPresetToCurrent('unfavorable')"
+                                    class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-arrow-down-short-wide mr-1"></i> Set Unfavorable (1..N)
+                                </button>
+                                <button type="button" onclick="applyScoringPresetToAll('favorable')"
+                                    class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-unm-black text-zinc-700 hover:text-white border border-zinc-300 text-xs font-semibold transition"
+                                    title="Terapkan pola Favorable (N..1) ke semua pertanyaan">
+                                    Semua Favorable
+                                </button>
+                                <button type="button" onclick="applyScoringPresetToAll('unfavorable')"
+                                    class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-unm-black text-zinc-700 hover:text-white border border-zinc-300 text-xs font-semibold transition"
+                                    title="Terapkan pola Unfavorable (1..N) ke semua pertanyaan">
+                                    Semua Unfavorable
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="scoring-option-editor" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Jawaban Responden -->
                 <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
                         <div>
                             <h3 class="text-lg font-bold text-unm-black">Rekap Jawaban Responden</h3>
-                            <p class="text-xs text-zinc-500">Rekap terpusat Google Sheets. Panel dan CSV menampilkan hingga 500 jawaban terbaru; seluruh riwayat tersedia di spreadsheet.</p>
+                            <p class="text-xs text-zinc-500">Rekap terpusat Google Sheets dengan konversi nilai Favorable &amp; Unfavorable. Panel dan Excel menampilkan hingga 500 jawaban terbaru.</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="exportResponsesCSV()" class="px-4 py-2 rounded-xl bg-unm-black hover:bg-unm-orange text-white text-xs font-bold transition flex items-center gap-2">
-                                <i class="fa-solid fa-file-csv"></i> Unduh Rekap CSV
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="exportResponsesExcel()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-file-excel"></i> Unduh Rekap Excel (.xlsx)
                             </button>
-                            <button onclick="refreshResponses()" class="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+                            <button onclick="exportResponsesExcelNumbered()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-900 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-list-ol"></i> Unduh Excel (Pertanyaan Angka)
+                            </button>
+                            <button onclick="refreshResponses()" class="px-3.5 py-2 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-100 text-xs font-semibold transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-rotate-right"></i> Muat Ulang
+                            </button>
+                            <button onclick="clearLocalResponses()" class="px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-600 hover:bg-red-600 hover:text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-trash-can"></i> Hapus Semua
                             </button>
                         </div>
                     </div>
 
                     <div id="responses-table-container" class="overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <!-- Modal Rincian Konversi Skor Responden -->
+            <div id="response-score-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+                <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border-t-4 border-unm-orange fade-in overflow-hidden">
+                    <div class="p-5 border-b border-zinc-100 flex items-center justify-between gap-3">
+                        <div>
+                            <h4 id="score-modal-title" class="text-base sm:text-lg font-extrabold text-unm-black">Rincian Skor Konversi Responden</h4>
+                            <p id="score-modal-subtitle" class="text-xs text-zinc-500"></p>
+                        </div>
+                        <button type="button" onclick="closeScoreDetailModal()" class="text-zinc-400 hover:text-zinc-700 text-lg px-2">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div id="score-modal-body" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm"></div>
                 </div>
             </div>
         </section>
@@ -682,6 +762,10 @@
         let submissionPayload = null;
         let responseTotal = 0;
         let localResponses = [];
+        let responseSortKey = 'no';
+        let responseSortDir = 'desc';
+        let activeScoringQuestionId = '';
+        let scoringPanelOpen = true;
         let isAdminAuthenticated = false;
         let parsedExcelQuestions = [];
         let publicSegmentViewMode = 'all';
@@ -706,6 +790,30 @@
             }
             if (data.segments.length === 0) {
                 data.segments.push({ name: 'Umum', description: '' });
+            }
+            if (!data.optionScoring || typeof data.optionScoring !== 'object') {
+                data.optionScoring = {};
+            }
+            if (Array.isArray(data.questions)) {
+                data.questions.forEach(q => {
+                    const opts = Array.isArray(q.options) ? q.options : [];
+                    if (!data.optionScoring[q.id]) {
+                        const scores = {};
+                        opts.forEach((opt, idx) => {
+                            scores[opt] = Math.max(1, opts.length - idx);
+                        });
+                        data.optionScoring[q.id] = { mode: 'favorable', scores };
+                    } else {
+                        const existing = data.optionScoring[q.id];
+                        existing.mode = existing.mode === 'unfavorable' ? 'unfavorable' : 'favorable';
+                        existing.scores = existing.scores && typeof existing.scores === 'object' ? existing.scores : {};
+                        opts.forEach((opt, idx) => {
+                            if (typeof existing.scores[opt] !== 'number' || Number.isNaN(existing.scores[opt])) {
+                                existing.scores[opt] = existing.mode === 'unfavorable' ? (idx + 1) : Math.max(1, opts.length - idx);
+                            }
+                        });
+                    }
+                });
             }
             return data;
         }
@@ -1097,7 +1205,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--opt-rows),minmax(0,1fr))] gap-3 pt-1" style="--opt-rows: ${Math.ceil(q.options.length / 2)}">
                             ${optionsHtml}
                         </div>
                     `;
@@ -1585,7 +1693,7 @@
 
                     <div class="space-y-2">
                         <p class="text-xs font-bold text-zinc-500 uppercase">Pilihan Jawaban Centang:</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--opt-rows),minmax(0,1fr))] gap-2" style="--opt-rows: ${Math.ceil(q.options.length / 2)}">
                             ${optionsHtml}
                         </div>
                         <div class="flex items-center gap-2 pt-2">
@@ -1886,13 +1994,321 @@
             showToast('Konfigurasi Google Forms tersimpan!', 'success');
         }
 
-        // ==================== FUNGSI ADMIN: REKAP JAWABAN & EKSPOR CSV ====================
+        // ==================== FUNGSI ADMIN: KONVERSI FAVORABLE / UNFAVORABLE & REKAP ====================
+        function getQuestionScoringRule(q) {
+            if (!appData) return { mode: 'favorable', scores: {} };
+            ensureSegmentsIntegrity(appData);
+            const qId = q && q.id ? q.id : '';
+            const opts = (q && Array.isArray(q.options)) ? q.options : [];
+            if (!appData.optionScoring[qId]) {
+                const scores = {};
+                opts.forEach((opt, idx) => { scores[opt] = Math.max(1, opts.length - idx); });
+                appData.optionScoring[qId] = { mode: 'favorable', scores };
+            }
+            const rule = appData.optionScoring[qId];
+            rule.mode = rule.mode === 'unfavorable' ? 'unfavorable' : 'favorable';
+            rule.scores = rule.scores && typeof rule.scores === 'object' ? rule.scores : {};
+            opts.forEach((opt, idx) => {
+                if (typeof rule.scores[opt] !== 'number' || Number.isNaN(rule.scores[opt])) {
+                    rule.scores[opt] = rule.mode === 'unfavorable' ? (idx + 1) : Math.max(1, opts.length - idx);
+                }
+            });
+            return rule;
+        }
+
+        function computeResponseScoreSummary(r) {
+            const questions = (appData && Array.isArray(appData.questions)) ? appData.questions : [];
+            const qById = new Map(questions.map(q => [q.id, q]));
+            let totalScore = 0;
+            let scoredItems = 0;
+            const breakdown = [];
+
+            (Array.isArray(r.answers) ? r.answers : []).forEach(a => {
+                const q = qById.get(a.questionId);
+                const rule = q ? getQuestionScoringRule(q) : { mode: 'favorable', scores: {} };
+                const selectedArr = Array.isArray(a.selected) ? a.selected : [];
+                let itemScore = 0;
+                const optionDetails = selectedArr.map(optVal => {
+                    let val = 0;
+                    if (typeof rule.scores[optVal] === 'number' && !Number.isNaN(rule.scores[optVal])) {
+                        val = rule.scores[optVal];
+                    } else if (q && Array.isArray(q.options)) {
+                        const foundIdx = q.options.findIndex(o => o.trim().toLowerCase() === String(optVal).trim().toLowerCase());
+                        if (foundIdx !== -1) {
+                            const matchedOpt = q.options[foundIdx];
+                            val = typeof rule.scores[matchedOpt] === 'number' ? rule.scores[matchedOpt] : (rule.mode === 'unfavorable' ? foundIdx + 1 : Math.max(1, q.options.length - foundIdx));
+                        }
+                    }
+                    itemScore += val;
+                    return { option: optVal, value: val };
+                });
+
+                if (selectedArr.length > 0) {
+                    scoredItems += 1;
+                }
+                totalScore += itemScore;
+
+                breakdown.push({
+                    questionId: a.questionId || '',
+                    segment: (q && q.segment) || a.segment || 'Umum',
+                    questionText: (q && q.text) || a.questionText || '-',
+                    mode: rule.mode,
+                    selected: selectedArr,
+                    optionDetails,
+                    score: itemScore
+                });
+            });
+
+            const avgScore = scoredItems > 0 ? Number((totalScore / scoredItems).toFixed(2)) : 0;
+            return { totalScore, avgScore, scoredItems, breakdown };
+        }
+
+        function toggleScoringPanel() {
+            scoringPanelOpen = !scoringPanelOpen;
+            const body = document.getElementById('scoring-config-body');
+            const btn = document.getElementById('btn-toggle-scoring-panel');
+            if (body) body.classList.toggle('hidden', !scoringPanelOpen);
+            if (btn) btn.textContent = scoringPanelOpen ? 'Sembunyikan Panel' : 'Tampilkan Panel';
+        }
+
+        function renderScoringConfigPanel() {
+            const select = document.getElementById('scoring-question-select');
+            const editor = document.getElementById('scoring-option-editor');
+            if (!select || !editor || !appData) return;
+
+            const questions = Array.isArray(appData.questions) ? appData.questions : [];
+            if (questions.length === 0) {
+                select.innerHTML = '<option value="">Belum ada pertanyaan</option>';
+                editor.innerHTML = '<div class="text-xs text-zinc-500 bg-zinc-50 p-4 rounded-xl border border-dashed border-zinc-300">Tambahkan pertanyaan terlebih dahulu untuk mengatur nilai Favorable / Unfavorable per opsi.</div>';
+                return;
+            }
+
+            if (!activeScoringQuestionId || !questions.some(q => q.id === activeScoringQuestionId)) {
+                activeScoringQuestionId = questions[0].id;
+            }
+
+            select.innerHTML = questions.map((q, idx) => {
+                const rule = getQuestionScoringRule(q);
+                const tag = rule.mode === 'unfavorable' ? '[Unfavorable]' : '[Favorable]';
+                return `<option value="${escapeHtml(q.id)}" ${q.id === activeScoringQuestionId ? 'selected' : ''}>#${idx + 1} ${tag} ${escapeHtml(q.text)}</option>`;
+            }).join('');
+
+            const currentQ = questions.find(q => q.id === activeScoringQuestionId) || questions[0];
+            const rule = getQuestionScoringRule(currentQ);
+
+            let optCards = '';
+            (currentQ.options || []).forEach((opt, oIdx) => {
+                const val = typeof rule.scores[opt] === 'number' ? rule.scores[opt] : (oIdx + 1);
+                optCards += `
+                    <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-zinc-200 hover:border-unm-orange transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-md bg-zinc-100 text-zinc-700 font-bold text-xs flex items-center justify-center shrink-0">${oIdx + 1}</span>
+                            <span class="text-xs sm:text-sm font-semibold text-zinc-800 truncate" title="${escapeHtml(opt)}">${escapeHtml(opt)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label class="text-[11px] font-bold uppercase text-zinc-500">Nilai:</label>
+                            <input type="number" step="any" value="${val}"
+                                onchange="updateOptionScoreValue('${escapeHtml(currentQ.id)}', ${oIdx}, this.value)"
+                                class="w-20 px-2.5 py-1.5 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs sm:text-sm font-bold text-right bg-zinc-50 focus:bg-white">
+                        </div>
+                    </div>
+                `;
+            });
+
+            editor.innerHTML = `
+                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 rounded bg-unm-black text-unm-gold text-[10px] font-bold mr-1.5">${escapeHtml(currentQ.segment || 'Umum')}</span>
+                            <span class="text-xs sm:text-sm font-bold text-zinc-900">${escapeHtml(currentQ.text)}</span>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-white p-1 border border-zinc-300 text-xs font-bold">
+                            <button type="button" onclick="setQuestionPolarity('${escapeHtml(currentQ.id)}', 'favorable', false)"
+                                class="px-3 py-1.5 rounded-lg transition ${rule.mode === 'favorable' ? 'bg-emerald-600 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}">
+                                Favorable
+                            </button>
+                            <button type="button" onclick="setQuestionPolarity('${escapeHtml(currentQ.id)}', 'unfavorable', false)"
+                                class="px-3 py-1.5 rounded-lg transition ${rule.mode === 'unfavorable' ? 'bg-amber-600 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}">
+                                Unfavorable
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-flow-col md:grid-cols-2 md:grid-rows-[repeat(var(--opt-rows),minmax(0,1fr))] gap-2.5" style="--opt-rows: ${Math.ceil((currentQ.options || []).length / 2)}">
+                        ${optCards}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectScoringQuestion(qId) {
+            activeScoringQuestionId = qId;
+            renderScoringConfigPanel();
+        }
+
+        function setQuestionPolarity(qId, mode, applyDefaultScores = false) {
+            if (!appData) return;
+            const q = (appData.questions || []).find(item => item.id === qId);
+            if (!q) return;
+            const rule = getQuestionScoringRule(q);
+            rule.mode = mode === 'unfavorable' ? 'unfavorable' : 'favorable';
+            if (applyDefaultScores) {
+                const opts = q.options || [];
+                opts.forEach((opt, idx) => {
+                    rule.scores[opt] = rule.mode === 'unfavorable' ? (idx + 1) : Math.max(1, opts.length - idx);
+                });
+            }
+            renderScoringConfigPanel();
+            renderResponsesTable();
+        }
+
+        function updateOptionScoreValue(qId, optIdx, rawVal) {
+            if (!appData) return;
+            const q = (appData.questions || []).find(item => item.id === qId);
+            if (!q || !Array.isArray(q.options) || typeof q.options[optIdx] === 'undefined') return;
+            const rule = getQuestionScoringRule(q);
+            const parsed = parseFloat(rawVal);
+            rule.scores[q.options[optIdx]] = Number.isNaN(parsed) ? 0 : parsed;
+            renderResponsesTable();
+        }
+
+        function applyScoringPresetToCurrent(mode) {
+            if (!activeScoringQuestionId) return;
+            setQuestionPolarity(activeScoringQuestionId, mode, true);
+            showToast(`Nilai opsi disesuaikan ke pola ${mode === 'unfavorable' ? 'Unfavorable (1..N)' : 'Favorable (N..1)'}.`, 'success');
+        }
+
+        function applyScoringPresetToAll(mode) {
+            if (!appData || !Array.isArray(appData.questions)) return;
+            appData.questions.forEach(q => {
+                const rule = getQuestionScoringRule(q);
+                rule.mode = mode === 'unfavorable' ? 'unfavorable' : 'favorable';
+                const opts = q.options || [];
+                opts.forEach((opt, idx) => {
+                    rule.scores[opt] = rule.mode === 'unfavorable' ? (idx + 1) : Math.max(1, opts.length - idx);
+                });
+            });
+            renderScoringConfigPanel();
+            renderResponsesTable();
+            showToast(`Semua pertanyaan diatur ke pola ${mode === 'unfavorable' ? 'Unfavorable (1..N)' : 'Favorable (N..1)'}.`, 'success');
+        }
+
+        async function saveScoringConfig() {
+            if (!appData) return;
+            ensureSegmentsIntegrity(appData);
+            if (!(await saveAppData())) return;
+            renderScoringConfigPanel();
+            renderResponsesTable();
+            showToast('Nilai konversi Favorable & Unfavorable berhasil disimpan!', 'success');
+        }
+
+        function openScoreDetailModal(responseIdx) {
+            const sorted = getSortedResponses();
+            const item = sorted[responseIdx];
+            if (!item || !item._scoreSummary) return;
+
+            document.getElementById('score-modal-title').textContent = `Rincian Skor: ${item.name || 'Responden'}`;
+            document.getElementById('score-modal-subtitle').textContent = `No #${item._no} • Total Skor: ${item._scoreSummary.totalScore} • Rata-rata: ${item._scoreSummary.avgScore}`;
+
+            const body = document.getElementById('score-modal-body');
+            if (item._scoreSummary.breakdown.length === 0) {
+                body.innerHTML = '<div class="text-zinc-500 text-center py-6">Tidak ada rincian jawaban pada entri ini.</div>';
+            } else {
+                body.innerHTML = item._scoreSummary.breakdown.map((b, idx) => {
+                    const badgeClass = b.mode === 'unfavorable'
+                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                        : 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    const modeLabel = b.mode === 'unfavorable' ? 'Unfavorable' : 'Favorable';
+                    const optsText = b.optionDetails.length > 0
+                        ? b.optionDetails.map(od => `${escapeHtml(od.option)} (${od.value})`).join(', ')
+                        : '-';
+                    return `
+                        <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50 space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="font-bold text-zinc-900">${idx + 1}. ${escapeHtml(b.questionText)}</div>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${badgeClass}">${modeLabel}</span>
+                            </div>
+                            <div class="text-xs text-zinc-600">Pilihan (Nilai): <span class="font-semibold text-zinc-800">${optsText}</span></div>
+                            <div class="text-xs font-bold text-unm-orangeDark">Skor Item: ${b.score}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('response-score-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScoreDetailModal() {
+            const modal = document.getElementById('response-score-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function updateResponseCountBadge() {
             document.getElementById('response-count-badge').textContent = responseTotal;
         }
 
+        function toggleResponseSort(key) {
+            if (responseSortKey === key) {
+                responseSortDir = responseSortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                responseSortKey = key;
+                responseSortDir = 'asc';
+            }
+            renderResponsesTable();
+        }
+
+        function getSortedResponses() {
+            const items = localResponses.map((r, idx) => {
+                const summary = computeResponseScoreSummary(r);
+                return {
+                    ...r,
+                    _no: responseTotal - idx,
+                    _scoreSummary: summary,
+                    totalScore: summary.totalScore,
+                    avgScore: summary.avgScore
+                };
+            });
+
+            const dir = responseSortDir === 'asc' ? 1 : -1;
+            const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
+
+            items.sort((a, b) => {
+                if (responseSortKey === 'no' || responseSortKey === 'totalScore' || responseSortKey === 'avgScore') {
+                    return ((Number(a[responseSortKey]) || 0) - (Number(b[responseSortKey]) || 0)) * dir;
+                }
+                const valA = String(a[responseSortKey] || '').trim();
+                const valB = String(b[responseSortKey] || '').trim();
+                return collator.compare(valA, valB) * dir;
+            });
+
+            return items;
+        }
+
+        function renderSortHeader(label, key, extraClass = '') {
+            const isActive = responseSortKey === key;
+            const iconClass = isActive
+                ? (responseSortDir === 'asc' ? 'fa-solid fa-sort-up text-unm-gold' : 'fa-solid fa-sort-down text-unm-gold')
+                : 'fa-solid fa-sort text-zinc-400 group-hover:text-white';
+            const titleText = isActive
+                ? `Urutan ${responseSortDir === 'asc' ? 'Ascending (A-Z / Kecil-Besar)' : 'Descending (Z-A / Besar-Kecil)'} - Klik untuk balik urutan`
+                : `Urutkan berdasarkan ${label} (Ascending / Descending)`;
+
+            return `
+                <th class="py-3 px-3 select-none ${extraClass}">
+                    <button type="button" onclick="toggleResponseSort('${key}')" title="${titleText}"
+                        class="group inline-flex items-center gap-1.5 uppercase font-bold tracking-wider hover:text-unm-gold transition cursor-pointer focus:outline-none">
+                        <span>${label}</span>
+                        <i class="${iconClass} text-xs"></i>
+                    </button>
+                </th>
+            `;
+        }
+
         function renderResponsesTable() {
             updateResponseCountBadge();
+            renderScoringConfigPanel();
             const container = document.getElementById('responses-table-container');
 
             if (localResponses.length === 0) {
@@ -1904,28 +2320,33 @@
                 return;
             }
 
-            let rowsHtml = '';
-            localResponses.forEach((r, idx) => {
-                const answersSummary = r.answers.map((a, aIdx) => `
-                    <div class="mb-1">
-                        <span class="font-bold text-zinc-700">P${aIdx + 1}:</span> 
-                        <span class="text-zinc-600">${escapeHtml(a.selected.join(', '))}</span>
-                    </div>
-                `).join('');
+            const sortedItems = getSortedResponses();
 
+            let rowsHtml = '';
+            sortedItems.forEach((r, sIdx) => {
                 rowsHtml += `
                     <tr class="border-b border-zinc-100 hover:bg-orange-50/30 transition text-xs">
-                        <td class="py-3 px-3 font-bold text-zinc-500">${responseTotal - idx}</td>
+                        <td class="py-3 px-3 font-bold text-zinc-500">${r._no}</td>
                         <td class="py-3 px-3 whitespace-nowrap text-zinc-600">${escapeHtml(r.timestamp)}</td>
-                        <td class="py-3 px-3">
-                            <div class="font-bold text-zinc-900">${escapeHtml(r.name)}</div>
-                            <div class="text-zinc-500">${escapeHtml(r.identity)}</div>
-                        </td>
-                        <td class="py-3 px-3">${answersSummary}</td>
-                        <td class="py-3 px-3 whitespace-nowrap">
-                            ${r.gformSynced 
-                                ? '<span class="px-2 py-1 rounded-full bg-green-100 text-green-800 font-semibold">Terkirim GForm</span>' 
-                                : '<span class="px-2 py-1 rounded-full bg-zinc-100 text-zinc-600">' + escapeHtml(r.formStatus || 'Nonaktif') + '</span>'}
+                        <td class="py-3 px-3 font-bold text-zinc-900">${escapeHtml(r.name)}</td>
+                        <td class="py-3 px-3 text-zinc-700">${escapeHtml(r.identity || '-')}</td>
+                        <td class="py-3 px-3 whitespace-nowrap text-zinc-700">${escapeHtml(r.email || '-')}</td>
+                        <td class="py-3 px-3 whitespace-nowrap font-extrabold text-unm-orangeDark">${r.totalScore}</td>
+                        <td class="py-3 px-3 whitespace-nowrap font-semibold text-zinc-800">${r.avgScore}</td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openScoreDetailModal(${sIdx})"
+                                    class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-unm-orange text-unm-orangeDark hover:text-white font-bold transition inline-flex items-center gap-1"
+                                    title="Lihat rincian nilai Favorable & Unfavorable">
+                                    <i class="fa-solid fa-list-ol"></i> Skor
+                                </button>
+                                <button type="button" data-delete-id="${escapeHtml(r.id || '')}" data-delete-name="${escapeHtml(r.name || '')}"
+                                    onclick="deleteResponseRecord(this.getAttribute('data-delete-id'), this.getAttribute('data-delete-name'))"
+                                    class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white font-bold transition inline-flex items-center gap-1"
+                                    title="Hapus responden ini">
+                                    <i class="fa-solid fa-trash"></i> Hapus
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
@@ -1935,11 +2356,14 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-unm-black text-white text-xs uppercase">
-                            <th class="py-3 px-3 rounded-tl-xl">No</th>
-                            <th class="py-3 px-3">Waktu</th>
-                            <th class="py-3 px-3">Responden</th>
-                            <th class="py-3 px-3">Pilihan Centang</th>
-                            <th class="py-3 px-3 rounded-tr-xl">Status</th>
+                            ${renderSortHeader('No', 'no', 'rounded-tl-xl')}
+                            ${renderSortHeader('Waktu', 'timestamp')}
+                            ${renderSortHeader('Responden', 'name')}
+                            ${renderSortHeader('Desa', 'identity')}
+                            ${renderSortHeader('No Telp', 'email')}
+                            ${renderSortHeader('Total Skor', 'totalScore')}
+                            ${renderSortHeader('Rata-rata', 'avgScore')}
+                            <th class="py-3 px-3 rounded-tr-xl text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1949,51 +2373,237 @@
             `;
         }
 
-        function exportResponsesCSV() {
+        function exportResponsesExcel() {
             if (!isAdminAuthenticated || localResponses.length === 0) {
                 showToast('Tidak ada data jawaban untuk diunduh.', 'warning');
                 return;
             }
 
-            const headers = ['No', 'Waktu', 'Nama Lengkap', 'Desa', 'No. Telp', 'Status Google Form'];
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel (SheetJS) belum termuat. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            const sanitizeCell = (val) => String(val ?? '').replace(/^[=+@\-\t\r]/, m => "'" + m);
+
+            const headers = ['No', 'Waktu', 'Responden', 'Desa', 'No Telp', 'Status Google Form', 'Total Skor', 'Rata-rata Skor'];
             const columns = new Map();
             localResponses.forEach(r => r.answers.forEach(a => {
-                const k = JSON.stringify([a.questionId,a.segment,a.questionText]);
+                const k = JSON.stringify([a.questionId, a.segment, a.questionText]);
                 if (!columns.has(k)) columns.set(k, a);
             }));
-            Array.from(columns.values()).forEach(a => headers.push(`[${a.segment}] ${a.questionText}`));
+            Array.from(columns.values()).forEach(a => {
+                headers.push(`[${a.segment}] ${a.questionText}`);
+                headers.push(`Skor [${a.questionText}]`);
+            });
 
-            const csvRows = [headers.map(h => `"${h.replace(/^[=+@\-\t\r]/, m => "'" + m).replace(/"/g, '""')}"`).join(',')];
+            const sheetRows = [headers];
 
-            localResponses.forEach((r, idx) => {
+            getSortedResponses().forEach((r) => {
+                const summary = r._scoreSummary || computeResponseScoreSummary(r);
                 const row = [
-                    responseTotal - idx,
-                    r.timestamp,
-                    r.name,
-                    r.identity,
-                    r.email,
-                    r.formStatus || (r.gformSynced ? 'Terkirim' : 'Nonaktif')
+                    r._no,
+                    sanitizeCell(r.timestamp),
+                    sanitizeCell(r.name),
+                    sanitizeCell(r.identity || '-'),
+                    sanitizeCell(r.email || '-'),
+                    sanitizeCell(r.formStatus || (r.gformSynced ? 'Terkirim' : 'Nonaktif')),
+                    summary.totalScore,
+                    summary.avgScore
                 ];
 
                 Array.from(columns.values()).forEach(q => {
                     const found = r.answers.find(a => a.questionId === q.questionId && a.questionText === q.questionText && a.segment === q.segment);
-                    row.push(found ? found.selected.join('; ') : '-');
+                    const bItem = summary.breakdown.find(b => b.questionId === q.questionId && b.questionText === q.questionText);
+                    row.push(sanitizeCell(found ? found.selected.join('; ') : '-'));
+                    row.push(bItem ? bItem.score : 0);
                 });
 
-                csvRows.push(row.map(val => `"${String(val).replace(/^[=+@\-\t\r]/, m => "'" + m).replace(/"/g, '""')}"`).join(','));
+                sheetRows.push(row);
             });
 
-            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Rekap_Kuesioner_UNM_${new Date().toISOString().slice(0,10)}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('File CSV rekap jawaban berhasil diunduh.', 'success');
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+
+            ws['!cols'] = headers.map((h, colIdx) => {
+                let maxLen = h.length;
+                for (let rIdx = 1; rIdx < sheetRows.length; rIdx++) {
+                    const cellLen = String(sheetRows[rIdx][colIdx] ?? '').length;
+                    if (cellLen > maxLen) maxLen = cellLen;
+                }
+                return { wch: Math.min(Math.max(maxLen + 3, 10), 48) };
+            });
+
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap Jawaban');
+
+            // Sheet kedua: Bobot Nilai Favorable / Unfavorable per Opsi
+            const scoringRows = [['Segmen', 'Pertanyaan', 'Tipe (Favorable / Unfavorable)', 'Opsi Jawaban', 'Nilai']];
+            (appData && Array.isArray(appData.questions) ? appData.questions : []).forEach(q => {
+                const rule = getQuestionScoringRule(q);
+                const tipeLabel = rule.mode === 'unfavorable' ? 'Unfavorable' : 'Favorable';
+                (q.options || []).forEach(opt => {
+                    const val = typeof rule.scores[opt] === 'number' ? rule.scores[opt] : 0;
+                    scoringRows.push([
+                        sanitizeCell(q.segment || 'Umum'),
+                        sanitizeCell(q.text),
+                        tipeLabel,
+                        sanitizeCell(opt),
+                        val
+                    ]);
+                });
+            });
+            const wsScoring = XLSX.utils.aoa_to_sheet(scoringRows);
+            wsScoring['!cols'] = [{ wch: 24 }, { wch: 42 }, { wch: 22 }, { wch: 36 }, { wch: 10 }];
+            XLSX.utils.book_append_sheet(wb, wsScoring, 'Bobot Opsi (Fav-Unfav)');
+
+            XLSX.writeFile(wb, `Rekap_Kuesioner_UNM_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('File Excel (.xlsx) rekap jawaban & nilai konversi berhasil diunduh.', 'success');
         }
 
-        function clearLocalResponses() { showToast('Kelola penghapusan melalui spreadsheet privat.', 'warning'); }
+        function exportResponsesExcelNumbered() {
+            if (!isAdminAuthenticated || localResponses.length === 0) {
+                showToast('Tidak ada data jawaban untuk diunduh.', 'warning');
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel (SheetJS) belum termuat. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            const sanitizeCell = (val) => String(val ?? '').replace(/^[=+@\-\t\r]/, m => "'" + m);
+
+            const headers = ['No', 'Waktu', 'Responden', 'Desa', 'No Telp'];
+            const columns = new Map();
+            localResponses.forEach(r => r.answers.forEach(a => {
+                const k = JSON.stringify([a.questionId, a.segment, a.questionText]);
+                if (!columns.has(k)) columns.set(k, a);
+            }));
+
+            const orderedQuestions = Array.from(columns.values());
+            orderedQuestions.forEach((_, idx) => {
+                headers.push(idx + 1);
+            });
+            headers.push('Total Skor', 'Rata-rata Skor');
+
+            const sheetRows = [headers];
+
+            getSortedResponses().forEach((r) => {
+                const summary = r._scoreSummary || computeResponseScoreSummary(r);
+                const row = [
+                    r._no,
+                    sanitizeCell(r.timestamp),
+                    sanitizeCell(r.name),
+                    sanitizeCell(r.identity || '-'),
+                    sanitizeCell(r.email || '-')
+                ];
+
+                orderedQuestions.forEach(q => {
+                    const bItem = summary.breakdown.find(b => b.questionId === q.questionId && b.questionText === q.questionText && b.segment === q.segment)
+                        || summary.breakdown.find(b => b.questionId === q.questionId && b.questionText === q.questionText);
+                    row.push(bItem ? bItem.score : 0);
+                });
+
+                row.push(summary.totalScore, summary.avgScore);
+                sheetRows.push(row);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+
+            ws['!cols'] = headers.map((h, colIdx) => {
+                const hText = String(h);
+                let maxLen = hText.length;
+                for (let rIdx = 1; rIdx < sheetRows.length; rIdx++) {
+                    const cellLen = String(sheetRows[rIdx][colIdx] ?? '').length;
+                    if (cellLen > maxLen) maxLen = cellLen;
+                }
+                return { wch: Math.min(Math.max(maxLen + 3, 6), 48) };
+            });
+
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap (Angka)');
+
+            // Sheet kedua: Kamus pemetaan angka (1, 2, 3...) ke segmen & teks pertanyaan
+            const mapRows = [['No. Pertanyaan', 'Segmen', 'Pertanyaan']];
+            orderedQuestions.forEach((q, idx) => {
+                mapRows.push([
+                    idx + 1,
+                    sanitizeCell(q.segment || '-'),
+                    sanitizeCell(q.text || '-')
+                ]);
+            });
+            const wsMap = XLSX.utils.aoa_to_sheet(mapRows);
+            wsMap['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 60 }];
+            XLSX.utils.book_append_sheet(wb, wsMap, 'Kamus Nomor Pertanyaan');
+
+            XLSX.writeFile(wb, `Rekap_Kuesioner_UNM_Angka_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('File Excel (.xlsx) format pertanyaan angka berhasil diunduh.', 'success');
+        }
+
+        async function deleteResponseRecord(responseId, respondentName) {
+            if (!adminToken || !isAdminAuthenticated) {
+                showToast('Sesi admin tidak aktif. Silakan masuk ulang.', 'error');
+                return;
+            }
+            if (busy) return;
+            if (!responseId) {
+                showToast('ID responden tidak ditemukan.', 'error');
+                return;
+            }
+            const label = respondentName ? ` "${respondentName}"` : '';
+            if (!confirm(`Hapus data responden${label} secara permanen dari Google Sheets?`)) return;
+
+            setBusy(true);
+            try {
+                await rpc('deleteResponse', adminToken, responseId);
+                localResponses = localResponses.filter(r => r.id !== responseId);
+                responseTotal = Math.max(0, responseTotal - 1);
+                renderResponsesTable();
+                showToast(`Data responden${label} berhasil dihapus.`, 'success');
+                await refreshResponses();
+            } catch (e) {
+                const msg = String(e && e.message || e);
+                if (msg.includes('Aksi API tidak tersedia')) {
+                    showToast('Backend Apps Script belum diperbarui! Salin Code.gs terbaru lalu Deploy > New version.', 'error');
+                } else {
+                    showToast('Gagal menghapus responden: ' + msg, 'error');
+                }
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        async function clearLocalResponses() {
+            if (!adminToken || !isAdminAuthenticated) {
+                showToast('Sesi admin tidak aktif. Silakan masuk ulang.', 'error');
+                return;
+            }
+            if (busy) return;
+            if (localResponses.length === 0 && responseTotal === 0) {
+                showToast('Tidak ada data responden untuk dihapus.', 'warning');
+                return;
+            }
+            if (!confirm('Hapus SEMUA data responden secara permanen dari Google Sheets? Tindakan ini tidak dapat dibatalkan.')) return;
+
+            setBusy(true);
+            try {
+                await rpc('clearResponses', adminToken);
+                localResponses = [];
+                responseTotal = 0;
+                renderResponsesTable();
+                showToast('Seluruh data responden berhasil dihapus.', 'success');
+                await refreshResponses();
+            } catch (e) {
+                const msg = String(e && e.message || e);
+                if (msg.includes('Aksi API tidak tersedia')) {
+                    showToast('Backend Apps Script belum diperbarui! Salin Code.gs terbaru lalu Deploy > New version.', 'error');
+                } else {
+                    showToast('Gagal menghapus semua data: ' + msg, 'error');
+                }
+            } finally {
+                setBusy(false);
+            }
+        }
 
         // Utility Escape HTML
         function escapeHtml(str) {
