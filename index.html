@@ -6,12 +6,14 @@
     <title>Sistem Kuesioner Digital - Universitas Negeri Makassar (UNM)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Inter & Plus Jakarta Sans -->
+    <!-- Font Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SheetJS (XLSX) CDN untuk Import & Export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     
     <script>
         tailwind.config = {
@@ -87,7 +89,6 @@
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <!-- Branding UNM -->
             <div class="flex items-center gap-3.5">
-                <!-- Emblem / Logo SVG Bergaya UNM (Pinisi & Roda Gigi Oranye-Emas) -->
                 <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-unm-orange to-unm-orangeDark flex items-center justify-center shadow-md border border-unm-gold/50 shrink-0">
                     <!-- <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L4 9v12h16V9l-8-6z" />
@@ -149,7 +150,7 @@
                         Survei Kepuasan Layanan Akademik & Fasilitas Kampus UNM
                     </h2>
                     <p id="public-survey-desc" class="text-zinc-600 text-sm sm:text-base leading-relaxed">
-                        Yth. Mahasiswa, Dosen, dan Tenaga Kependidikan Universitas Negeri Makassar. Mohon kesediaan Anda untuk mengisi kuesioner ini dengan memberikan tanda centang (<i class="fa-solid fa-square-check text-unm-orange"></i>) pada pilihan jawaban yang paling sesuai. Seluruh jawaban Anda akan otomatis terekap ke sistem Google Form kami.
+                        Yth. Mahasiswa, Dosen, dan Tenaga Kependidikan Universitas Negeri Makassar. Mohon kesediaan Anda untuk mengisi kuesioner ini dengan memberikan tanda centang pada pilihan jawaban yang paling sesuai.
                     </p>
                 </div>
             </div>
@@ -181,22 +182,53 @@
                             <label for="resp-id" class="block text-sm font-semibold text-zinc-800 mb-1.5">
                                 Desa/Kelompok Tani <span class="text-unm-orange">*</span>
                             </label>
-                            <input type="text" id="resp-id" required placeholder="Contoh: Karossa/Kelompok Tani sumber rejeki"
+                            <input type="text" id="resp-id" required placeholder="Contoh: Karossa / Tani Bersama"
                                 class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:border-unm-orange focus:ring-2 focus:ring-unm-orange/20 outline-none transition text-sm">
                         </div>
                         <div>
                             <label for="resp-email" class="block text-sm font-semibold text-zinc-800 mb-1.5">
-                                No.Telp <span class="text-zinc-400 font-normal">(Opsional)</span>
+                                No. Telp <span class="text-zinc-400 font-normal">(Opsional)</span>
                             </label>
-                            <input type="text" id="resp-email" placeholder="085122233459"
+                            <input type="text" id="resp-email" placeholder="085322233287"
                                 class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:border-unm-orange focus:ring-2 focus:ring-unm-orange/20 outline-none transition text-sm">
                         </div>
                     </div>
                 </div>
 
-                <!-- Container Daftar Pertanyaan Dinamis (Pilihan Centang / Checkbox) -->
-                <div id="public-questions-container" class="space-y-5">
-                    <!-- Dirender lewat JavaScript -->
+                <!-- Navigasi Segmen Pertanyaan -->
+                <div id="public-segment-nav-wrapper" class="hidden bg-white rounded-2xl shadow-sm border border-zinc-200 p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-unm-orange"></i> Navigasi Segmen Kuesioner
+                        </span>
+                        <div class="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-lg text-xs">
+                            <button type="button" id="btn-seg-view-all" onclick="setPublicSegmentViewMode('all')"
+                                class="px-2.5 py-1 rounded-md font-bold bg-unm-black text-white transition">
+                                Semua Segmen
+                            </button>
+                            <button type="button" id="btn-seg-view-step" onclick="setPublicSegmentViewMode('step')"
+                                class="px-2.5 py-1 rounded-md font-semibold text-zinc-600 hover:text-unm-black transition">
+                                Per Segmen
+                            </button>
+                        </div>
+                    </div>
+                    <div id="public-segment-pills" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Container Daftar Pertanyaan Dinamis Dikelompokkan Berdasarkan Segmen -->
+                <div id="public-questions-container" class="space-y-6"></div>
+
+                <!-- Navigasi Bawah Antar Segmen (Mode Per Segmen) -->
+                <div id="public-step-controls" class="hidden flex items-center justify-between gap-3 bg-white rounded-2xl shadow-sm border border-zinc-200 p-4">
+                    <button type="button" id="btn-prev-segment" onclick="navigatePublicSegment(-1)"
+                        class="px-4 py-2.5 rounded-xl border border-zinc-300 text-zinc-700 font-bold text-xs sm:text-sm hover:bg-zinc-100 disabled:opacity-40 transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> Segmen Sebelumnya
+                    </button>
+                    <span id="step-segment-indicator" class="text-xs font-bold text-zinc-500">Segmen 1 dari 1</span>
+                    <button type="button" id="btn-next-segment" onclick="navigatePublicSegment(1)"
+                        class="px-4 py-2.5 rounded-xl bg-unm-black hover:bg-unm-orange text-white font-bold text-xs sm:text-sm disabled:opacity-40 transition flex items-center gap-2">
+                        Segmen Berikutnya <i class="fa-solid fa-arrow-right"></i>
+                    </button>
                 </div>
 
                 <!-- Tombol Aksi Kirim -->
@@ -228,9 +260,7 @@
                 <p class="text-zinc-600 max-w-lg mx-auto text-sm sm:text-base">
                     Partisipasi Anda sangat berarti bagi peningkatan mutu Universitas Negeri Makassar. Jawaban Anda telah diteruskan ke Google Form dan dicatat pada sistem rekap.
                 </p>
-                <div id="submission-summary-box" class="max-w-xl mx-auto bg-zinc-50 rounded-xl p-4 text-left text-xs text-zinc-700 border border-zinc-200 space-y-1.5">
-                    <!-- Ringkasan pengiriman -->
-                </div>
+                <div id="submission-summary-box" class="max-w-xl mx-auto bg-zinc-50 rounded-xl p-4 text-left text-xs text-zinc-700 border border-zinc-200 space-y-1.5"></div>
                 <div class="pt-3">
                     <button onclick="resetAfterSuccess()" class="px-6 py-2.5 rounded-xl bg-unm-black text-white font-semibold text-sm hover:bg-unm-orange transition">
                         <i class="fa-solid fa-rotate-left mr-1.5"></i> Isi Kuesioner Lagi
@@ -240,7 +270,7 @@
         </section>
 
         <!-- ============================================================== -->
-        <!-- 2. PANEL ADMIN (KELOLA PERTANYAAN, OPSI CENTANG & GOOGLE FORM) -->
+        <!-- 2. PANEL ADMIN (SEGMEN, PERTANYAAN, EXCEL & GOOGLE FORM)       -->
         <!-- ============================================================== -->
         <section id="view-admin" class="hidden fade-in space-y-6">
             
@@ -250,8 +280,8 @@
                     <div class="flex items-center gap-2 text-unm-gold text-xs font-bold uppercase tracking-wider mb-1">
                         <i class="fa-solid fa-screwdriver-wrench"></i> Administrator Kuesioner UNM
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold">Manajemen Pertanyaan & Integrasi Google Form</h2>
-                    <p class="text-zinc-400 text-xs sm:text-sm mt-1">Tambah atau hapus pertanyaan, atur pilihan jawaban centang, dan hubungkan ke Google Form.</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold">Manajemen Segmen, Pertanyaan & Google Form</h2>
+                    <p class="text-zinc-400 text-xs sm:text-sm mt-1">Kelola segmen pertanyaan, opsi centang, import Excel, dan integrasi Google Form.</p>
                 </div>
                 <button onclick="logoutAdmin()" class="self-start sm:self-center px-4 py-2 rounded-xl bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white text-xs font-semibold transition flex items-center gap-2 border border-zinc-700">
                     <i class="fa-solid fa-right-from-bracket"></i> Keluar Admin
@@ -262,7 +292,7 @@
             <div class="flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-zinc-200 shadow-sm">
                 <button onclick="switchAdminTab('questions')" id="tab-btn-questions"
                     class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-unm-orange text-white">
-                    <i class="fa-solid fa-list-check"></i> Kelola Pertanyaan & Centang
+                    <i class="fa-solid fa-list-check"></i> Kelola Segmen & Pertanyaan
                 </button>
                 <button onclick="switchAdminTab('gform')" id="tab-btn-gform"
                     class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-zinc-600 hover:bg-zinc-100">
@@ -274,7 +304,7 @@
                 </button>
             </div>
 
-            <!-- TAB 1: KELOLA PERTANYAAN & JAWABAN CENTANG -->
+            <!-- TAB 1: KELOLA SEGMEN, PERTANYAAN & EXCEL -->
             <div id="admin-tab-questions" class="space-y-6">
                 
                 <!-- Pengaturan Judul & Deskripsi Kuesioner -->
@@ -299,6 +329,41 @@
                     </div>
                 </div>
 
+                <!-- Manajemen Segmen / Bagian Pertanyaan -->
+                <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-unm-black text-unm-gold flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-unm-black">Kelola Segmen / Bagian Pertanyaan (<span id="admin-seg-count">0</span>)</h3>
+                                <p class="text-xs text-zinc-500">Kelompokkan pertanyaan kuesioner ke dalam beberapa segmen atau kategori</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+                        <div class="md:col-span-4">
+                            <label class="block text-[11px] font-bold uppercase text-zinc-600 mb-1">Nama Segmen Baru <span class="text-unm-orange">*</span></label>
+                            <input type="text" id="new-seg-name" placeholder="Contoh: Bagian D: Evaluasi Fasilitas"
+                                class="w-full px-3.5 py-2 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs sm:text-sm bg-white">
+                        </div>
+                        <div class="md:col-span-6">
+                            <label class="block text-[11px] font-bold uppercase text-zinc-600 mb-1">Deskripsi Segmen (Opsional)</label>
+                            <input type="text" id="new-seg-desc" placeholder="Keterangan singkat tujuan segmen ini..."
+                                class="w-full px-3.5 py-2 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs sm:text-sm bg-white">
+                        </div>
+                        <div class="md:col-span-2 flex items-end">
+                            <button type="button" onclick="createSegment()" class="w-full px-4 py-2 rounded-lg bg-unm-black hover:bg-unm-orange text-white text-xs font-bold transition h-[38px] flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Segmen
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="admin-segments-list" class="grid grid-cols-1 gap-2.5"></div>
+                </div>
+
                 <!-- Form Tambah Pertanyaan Baru -->
                 <div class="bg-white rounded-2xl border-2 border-unm-orange/40 p-6 shadow-sm space-y-4">
                     <div class="flex items-center justify-between">
@@ -307,6 +372,22 @@
                             Tambah Pertanyaan Baru (Opsi Centang)
                         </h3>
                         <span class="text-xs font-medium text-unm-orangeDark bg-unm-orangeLight px-2.5 py-1 rounded-md">Format: Kotak Centang</span>
+                    </div>
+
+                    <!-- Pemilihan Segmen Pertanyaan -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-unm-orangeLight/50 p-3.5 rounded-xl border border-orange-200/70">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 mb-1">
+                                <i class="fa-solid fa-layer-group text-unm-orange mr-1"></i> Pilih Segmen Pertanyaan
+                            </label>
+                            <select id="new-q-segment" onchange="toggleCustomSegmentInput()"
+                                class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-xs sm:text-sm bg-white font-semibold"></select>
+                        </div>
+                        <div id="new-q-custom-seg-wrapper" class="hidden">
+                            <label class="block text-xs font-bold text-unm-orangeDark mb-1">Ketik Nama Segmen Baru <span class="text-unm-orange">*</span></label>
+                            <input type="text" id="new-q-custom-segment" placeholder="Masukkan nama segmen baru..."
+                                class="w-full px-3.5 py-2 rounded-xl border border-unm-orange focus:ring-2 focus:ring-unm-orange/20 outline-none text-xs sm:text-sm bg-white">
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -333,7 +414,7 @@
                         </label>
                     </div>
 
-                    <!-- Daftar Opsi Jawaban Centang yang akan Ditambahkan -->
+                    <!-- Daftar Opsi Jawaban Centang -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold uppercase text-zinc-600">Pilihan Jawaban Centang:</label>
@@ -341,9 +422,7 @@
                                 <i class="fa-solid fa-plus-circle"></i> Tambah Baris Opsi
                             </button>
                         </div>
-                        <div id="new-options-list" class="space-y-2">
-                            <!-- Input opsi dinamis -->
-                        </div>
+                        <div id="new-options-list" class="space-y-2"></div>
                     </div>
 
                     <div class="flex justify-end pt-2">
@@ -353,17 +432,96 @@
                     </div>
                 </div>
 
-                <!-- Daftar Pertanyaan Aktif (Bisa Edit / Tambah Opsi / Hapus Pertanyaan) -->
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base font-bold text-unm-black">Daftar Pertanyaan Aktif (<span id="admin-q-count">0</span>)</h3>
-                        <button onclick="resetToDefaultQuestions()" class="text-xs text-zinc-500 hover:text-unm-orange underline">
-                            Reset ke Contoh Pertanyaan UNM
+                <!-- Kartu Import Pertanyaan dari Excel -->
+                <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-file-excel"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-unm-black">Import Pertanyaan dari Excel (.xlsx / .xls / .csv)</h3>
+                                <p class="text-xs text-zinc-500">Unggah banyak pertanyaan sekaligus lengkap dengan pengelompokan segmen</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="downloadExcelTemplate()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Unduh Template Excel (.xlsx)
                         </button>
                     </div>
-                    <div id="admin-questions-list" class="space-y-4">
-                        <!-- Dirender via JS -->
+
+                    <div class="bg-zinc-50 rounded-xl p-3.5 border border-zinc-200 text-xs text-zinc-600 space-y-1">
+                        <p class="font-bold text-zinc-800"><i class="fa-solid fa-circle-info text-unm-orange mr-1"></i> Format Kolom Excel:</p>
+                        <p>
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Segmen</code> |
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Pertanyaan</code> |
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Opsi Jawaban</code> (pisahkan dengan <code class="text-unm-orangeDark font-bold">;</code> atau <code class="text-unm-orangeDark font-bold">|</code>) |
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Tipe Centang</code> |
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Wajib</code> |
+                            <code class="bg-white px-1.5 py-0.5 rounded border border-zinc-200 font-semibold">Entry ID Google Form</code>
+                        </p>
                     </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                        <div class="md:col-span-2">
+                            <label for="excel-upload-input" class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-zinc-300 hover:border-unm-orange rounded-xl cursor-pointer bg-zinc-50/60 hover:bg-unm-orangeLight/30 transition text-center">
+                                <i class="fa-solid fa-cloud-arrow-up text-2xl text-unm-orange mb-1.5"></i>
+                                <span id="excel-file-label" class="text-xs sm:text-sm font-bold text-zinc-800">Klik untuk memilih file Excel (.xlsx, .xls, .csv)</span>
+                                <span class="text-[11px] text-zinc-500 mt-0.5">Maksimal ukuran file 5MB</span>
+                                <input type="file" id="excel-upload-input" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(event)" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-2.5">
+                            <p class="text-xs font-bold uppercase text-zinc-600">Mode Import Data:</p>
+                            <label class="flex items-start gap-2 text-xs font-semibold text-zinc-800 cursor-pointer">
+                                <input type="radio" name="excel-import-mode" value="append" checked class="mt-0.5 accent-orange-500">
+                                <span>Tambahkan (Append) ke daftar pertanyaan saat ini</span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs font-semibold text-zinc-800 cursor-pointer">
+                                <input type="radio" name="excel-import-mode" value="replace" class="mt-0.5 accent-orange-500">
+                                <span>Ganti Semua (Replace) pertanyaan lama</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="excel-preview-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                <span id="excel-preview-summary">0 pertanyaan siap diimpor</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="cancelExcelImport()" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-100 text-xs font-semibold">
+                                    Batal
+                                </button>
+                                <button type="button" onclick="confirmExcelImport()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                                    <i class="fa-solid fa-file-import"></i> Konfirmasi & Import Sekarang
+                                </button>
+                            </div>
+                        </div>
+                        <div id="excel-preview-list" class="max-h-48 overflow-y-auto space-y-1.5 text-xs bg-white p-3 rounded-lg border border-emerald-100"></div>
+                    </div>
+                </div>
+
+                <!-- Daftar Pertanyaan Aktif -->
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="text-base font-bold text-unm-black">Daftar Pertanyaan Aktif (<span id="admin-q-count">0</span>)</h3>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <label for="admin-filter-segment" class="text-xs font-semibold text-zinc-600">Filter Segmen:</label>
+                                <select id="admin-filter-segment" onchange="renderAdminQuestions()"
+                                    class="px-3 py-1.5 rounded-lg border border-zinc-300 bg-white text-xs font-semibold text-zinc-800 focus:border-unm-orange outline-none">
+                                    <option value="ALL">Semua Segmen</option>
+                                </select>
+                            </div>
+                            <button onclick="resetToDefaultQuestions()" class="text-xs text-zinc-500 hover:text-unm-orange underline">
+                                Reset ke Contoh Pertanyaan UNM
+                            </button>
+                        </div>
+                    </div>
+                    <div id="admin-questions-list" class="space-y-4"></div>
                 </div>
             </div>
 
@@ -377,18 +535,16 @@
                         <div>
                             <h3 class="text-lg font-bold text-unm-black">Integrasi Rekap Otomatis Google Form</h3>
                             <p class="text-xs sm:text-sm text-zinc-600">
-                                Setiap kali responden menekan tombol <strong>Kirim Jawaban</strong>, data akan langsung dikirim ke formulir Google Form Anda dan otomatis masuk ke Google Sheets rekap jawaban.
+                                Setiap kali responden menekan tombol <strong>Kirim Jawaban</strong>, data akan langsung dikirim ke formulir Google Form Anda.
                             </p>
                         </div>
                     </div>
 
-                    <!-- Panduan Singkat -->
                     <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 space-y-2">
                         <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-lightbulb text-unm-gold"></i> Cara Menghubungkan ke Google Form Anda:</p>
                         <ol class="list-decimal list-inside space-y-1 text-amber-800">
-                            <li>Buka Google Form Anda, buat pertanyaan dengan tipe <strong>Kotak Centang (Checkboxes)</strong> sesuai daftar pertanyaan di aplikasi ini.</li>
+                            <li>Buka Google Form Anda, buat pertanyaan dengan tipe <strong>Kotak Centang (Checkboxes)</strong>.</li>
                             <li>Klik titik tiga di kanan atas Google Form &rarr; pilih <strong>Dapatkan link yang sudah terisi (Get pre-filled link)</strong>.</li>
-                            <li>Isi contoh jawaban pada setiap kolom lalu klik <strong>Dapatkan Link</strong> dan salin URL-nya.</li>
                             <li>Ganti akhiran <code>/viewform?...</code> menjadi <code>/formResponse</code> untuk kolom <strong>URL Action</strong>, dan ambil kode <code>entry.123456</code> untuk masing-masing field di bawah ini.</li>
                         </ol>
                     </div>
@@ -409,26 +565,22 @@
                                     class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-sm font-mono">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-zinc-700 mb-1">Desa/Kelopok Tani</label>
+                                <label class="block text-xs font-bold text-zinc-700 mb-1">Entry ID Desa/Kelompok Tani</label>
                                 <input type="text" id="gform-entry-id" placeholder="entry.1000002"
                                     class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-sm font-mono">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-zinc-700 mb-1">No.Telp</label>
+                                <label class="block text-xs font-bold text-zinc-700 mb-1">No. Telp</label>
                                 <input type="text" id="gform-entry-email" placeholder="entry.1000003"
                                     class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-unm-orange outline-none text-sm font-mono">
                             </div>
                         </div>
 
-                        <!-- Pemetaan Entry ID Tiap Pertanyaan -->
                         <div class="pt-2">
                             <h4 class="text-xs font-bold uppercase text-zinc-600 mb-2">Pemetaan Entry ID Setiap Pertanyaan Kuesioner:</h4>
-                            <div id="gform-question-entries" class="space-y-2.5">
-                                <!-- Dirender via JS -->
-                            </div>
+                            <div id="gform-question-entries" class="space-y-2.5"></div>
                         </div>
 
-                        <!-- Pengaturan PIN Admin -->
                         <div class="pt-4 border-t border-zinc-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                             <div>
                                 <label class="block text-xs font-bold text-zinc-700 mb-1">PIN / Password Panel Admin</label>
@@ -463,9 +615,7 @@
                         </div>
                     </div>
 
-                    <div id="responses-table-container" class="overflow-x-auto">
-                        <!-- Tabel dirender via JS -->
-                    </div>
+                    <div id="responses-table-container" class="overflow-x-auto"></div>
                 </div>
             </div>
         </section>
@@ -520,29 +670,39 @@
         </div>
     </footer>
 
-    <!-- Hidden Iframe Fallback untuk pengiriman Google Form yang andal -->
-    <iframe name="hidden_gform_iframe" id="hidden_gform_iframe" style="display:none;"></iframe>
-
     <!-- ==================== SCRIPT APLIKASI ==================== -->
     <script>
-        // Kunci Penyimpanan LocalStorage
         const STORAGE_KEY_DATA = 'unm_questionnaire_data_v1';
         const STORAGE_KEY_RESPONSES = 'unm_questionnaire_responses_v1';
 
-        // Data Bawaan (Default) Bertema Universitas Negeri Makassar
         const DEFAULT_DATA = {
             title: 'Survei Kepuasan Layanan Akademik & Fasilitas Kampus UNM',
             description: 'Yth. Mahasiswa, Dosen, dan Tenaga Kependidikan Universitas Negeri Makassar. Silakan berikan tanda centang (✓) pada pilihan jawaban di bawah ini sesuai pengalaman Anda. Jawaban Anda akan langsung terekap otomatis ke Google Form.',
             adminPin: 'admin123',
             googleForm: {
-                actionUrl: '', // Contoh: https://docs.google.com/forms/d/e/1FAIpQLSc.../formResponse
+                actionUrl: '',
                 entryName: 'entry.100001',
                 entryId: 'entry.100002',
                 entryEmail: 'entry.100003'
             },
+            segments: [
+                {
+                    name: 'Bagian A: Layanan Akademik Digital',
+                    description: 'Penilaian pemanfaatan sistem informasi akademik dan pembelajaran daring UNM.'
+                },
+                {
+                    name: 'Bagian B: Pelayanan Administrasi',
+                    description: 'Evaluasi kecepatan, ketepatan, dan keramahan pelayanan administrasi kampus.'
+                },
+                {
+                    name: 'Bagian C: Sarana & Prasarana Kampus',
+                    description: 'Identifikasi kebutuhan pengembangan fasilitas penunjang kegiatan akademik.'
+                }
+            ],
             questions: [
                 {
-                    id: 'q_' + Date.now() + '_1',
+                    id: 'q_default_1',
+                    segment: 'Bagian A: Layanan Akademik Digital',
                     text: 'Layanan akademik digital UNM mana saja yang paling sering Anda gunakan semester ini? (Boleh centang lebih dari satu)',
                     required: true,
                     multiple: true,
@@ -555,7 +715,8 @@
                     ]
                 },
                 {
-                    id: 'q_' + Date.now() + '_2',
+                    id: 'q_default_2',
+                    segment: 'Bagian B: Pelayanan Administrasi',
                     text: 'Bagaimana penilaian Anda terhadap kecepatan & kejelasan pelayanan administrasi di lingkungan Universitas Negeri Makassar?',
                     required: true,
                     multiple: false,
@@ -568,7 +729,8 @@
                     ]
                 },
                 {
-                    id: 'q_' + Date.now() + '_3',
+                    id: 'q_default_3',
+                    segment: 'Bagian C: Sarana & Prasarana Kampus',
                     text: 'Fasilitas kampus UNM apa saja yang menurut Anda perlu menjadi prioritas pengembangan tahun ini? (Centang pilihan Anda)',
                     required: true,
                     multiple: true,
@@ -583,25 +745,53 @@
             ]
         };
 
-        // State Aplikasi
         let appData = loadAppData();
         let localResponses = loadResponses();
         let isAdminAuthenticated = false;
+        let parsedExcelQuestions = [];
+        let publicSegmentViewMode = 'all';
+        let activePublicSegmentIndex = 0;
 
-        // ==================== FUNGSI STORAGE ====================
+        // ==================== FUNGSI STORAGE & NORMALISASI ====================
+        function ensureSegmentsIntegrity(data) {
+            if (!Array.isArray(data.segments)) {
+                data.segments = [];
+            }
+            const knownNames = new Set(data.segments.map(s => s.name));
+            if (Array.isArray(data.questions)) {
+                data.questions.forEach(q => {
+                    if (!q.segment || !q.segment.trim()) {
+                        q.segment = 'Umum';
+                    }
+                    if (!knownNames.has(q.segment)) {
+                        data.segments.push({ name: q.segment, description: '' });
+                        knownNames.add(q.segment);
+                    }
+                });
+            }
+            if (data.segments.length === 0) {
+                data.segments.push({ name: 'Umum', description: '' });
+            }
+            return data;
+        }
+
         function loadAppData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY_DATA);
-                if (raw) return JSON.parse(raw);
+                if (raw) {
+                    return ensureSegmentsIntegrity(JSON.parse(raw));
+                }
             } catch (e) {
                 console.error('Gagal membaca data:', e);
             }
-            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            return ensureSegmentsIntegrity(JSON.parse(JSON.stringify(DEFAULT_DATA)));
         }
 
         function saveAppData() {
+            ensureSegmentsIntegrity(appData);
             localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
             renderPublicSurvey();
+            renderAdminSegments();
             renderAdminQuestions();
             renderGFormSettings();
         }
@@ -640,7 +830,7 @@
             toast.className = `${colors[type] || colors.success} pointer-events-auto p-4 rounded-xl shadow-xl flex items-center gap-3 text-xs sm:text-sm font-medium fade-in`;
             toast.innerHTML = `
                 <i class="fa-solid ${icons[type] || icons.success} text-base shrink-0"></i>
-                <span class="flex-grow">${message}</span>
+                <span class="flex-grow">${escapeHtml(message)}</span>
             `;
             container.appendChild(toast);
 
@@ -669,6 +859,7 @@
                 admSec.classList.remove('hidden');
                 btnAdm.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-unm-orange text-white shadow';
                 btnPub.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-unm-darkGray text-zinc-300 hover:text-white hover:bg-zinc-700 border border-zinc-700';
+                renderAdminSegments();
                 renderAdminQuestions();
                 renderGFormSettings();
                 renderResponsesTable();
@@ -727,11 +918,88 @@
         }
 
         // ==================== RENDER FORM KUESIONER PUBLIK ====================
+        function getOrderedActiveSegments() {
+            ensureSegmentsIntegrity(appData);
+            const activeSegments = [];
+            appData.segments.forEach(seg => {
+                const segQuestions = appData.questions.filter(q => (q.segment || 'Umum') === seg.name);
+                if (segQuestions.length > 0) {
+                    activeSegments.push({
+                        name: seg.name,
+                        description: seg.description || '',
+                        questions: segQuestions
+                    });
+                }
+            });
+            return activeSegments;
+        }
+
+        function setPublicSegmentViewMode(mode) {
+            publicSegmentViewMode = mode;
+            const btnAll = document.getElementById('btn-seg-view-all');
+            const btnStep = document.getElementById('btn-seg-view-step');
+
+            if (mode === 'all') {
+                btnAll.className = 'px-2.5 py-1 rounded-md font-bold bg-unm-black text-white transition';
+                btnStep.className = 'px-2.5 py-1 rounded-md font-semibold text-zinc-600 hover:text-unm-black transition';
+            } else {
+                btnStep.className = 'px-2.5 py-1 rounded-md font-bold bg-unm-black text-white transition';
+                btnAll.className = 'px-2.5 py-1 rounded-md font-semibold text-zinc-600 hover:text-unm-black transition';
+            }
+            renderPublicSurvey();
+        }
+
+        function jumpToPublicSegment(segIndex) {
+            activePublicSegmentIndex = segIndex;
+            if (publicSegmentViewMode === 'step') {
+                renderPublicSurvey();
+                const container = document.getElementById('public-questions-container');
+                if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                renderPublicSegmentPills(getOrderedActiveSegments());
+                const targetEl = document.getElementById(`public-segment-block-${segIndex}`);
+                if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function navigatePublicSegment(delta) {
+            const segments = getOrderedActiveSegments();
+            const nextIdx = activePublicSegmentIndex + delta;
+            if (nextIdx >= 0 && nextIdx < segments.length) {
+                activePublicSegmentIndex = nextIdx;
+                renderPublicSurvey();
+                const navEl = document.getElementById('public-segment-nav-wrapper');
+                if (navEl) navEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderPublicSegmentPills(segments) {
+            const pillsContainer = document.getElementById('public-segment-pills');
+            pillsContainer.innerHTML = '';
+
+            segments.forEach((seg, idx) => {
+                const isActive = idx === activePublicSegmentIndex;
+                const pill = document.createElement('button');
+                pill.type = 'button';
+                pill.onclick = () => jumpToPublicSegment(idx);
+                pill.className = isActive
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-unm-orange text-white shadow-sm flex items-center gap-2 transition'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-unm-orangeLight text-zinc-700 hover:text-unm-orangeDark border border-zinc-200 flex items-center gap-2 transition';
+                pill.innerHTML = `
+                    <span class="w-5 h-5 rounded-md ${isActive ? 'bg-unm-black text-unm-gold' : 'bg-white text-zinc-700'} text-[11px] font-extrabold flex items-center justify-center">
+                        ${idx + 1}
+                    </span>
+                    <span>${escapeHtml(seg.name)}</span>
+                    <span class="text-[10px] opacity-80">(${seg.questions.length})</span>
+                `;
+                pillsContainer.appendChild(pill);
+            });
+        }
+
         function renderPublicSurvey() {
             document.getElementById('public-survey-title').textContent = appData.title;
             document.getElementById('public-survey-desc').textContent = appData.description;
 
-            // Update status badge Google Form
             const badge = document.getElementById('gform-status-badge');
             if (appData.googleForm.actionUrl && appData.googleForm.actionUrl.includes('docs.google.com/forms')) {
                 badge.innerHTML = `<i class="fa-brands fa-google text-green-600"></i> <span class="text-green-800 font-semibold">Terkoneksi Google Form Aktif</span>`;
@@ -742,9 +1010,13 @@
             }
 
             const container = document.getElementById('public-questions-container');
+            const navWrapper = document.getElementById('public-segment-nav-wrapper');
+            const stepControls = document.getElementById('public-step-controls');
             container.innerHTML = '';
 
             if (appData.questions.length === 0) {
+                navWrapper.classList.add('hidden');
+                stepControls.classList.add('hidden');
                 container.innerHTML = `
                     <div class="bg-white rounded-2xl border border-zinc-200 p-8 text-center text-zinc-500 text-sm">
                         Belum ada pertanyaan yang ditambahkan oleh Admin.
@@ -753,50 +1025,106 @@
                 return;
             }
 
-            appData.questions.forEach((q, idx) => {
-                const card = document.createElement('div');
-                card.className = 'bg-white rounded-2xl shadow-sm border border-zinc-200 p-6 sm:p-7 transition hover:border-orange-200';
+            const activeSegments = getOrderedActiveSegments();
+            if (activePublicSegmentIndex >= activeSegments.length) {
+                activePublicSegmentIndex = 0;
+            }
 
-                const badgeMode = q.multiple 
-                    ? `<span class="text-[11px] font-medium text-zinc-500 bg-zinc-100 px-2.5 py-0.5 rounded-md">Dapat mencentang lebih dari 1 opsi</span>`
-                    : `<span class="text-[11px] font-medium text-unm-orangeDark bg-unm-orangeLight px-2.5 py-0.5 rounded-md">Centang 1 opsi pilihan</span>`;
+            if (activeSegments.length > 0) {
+                navWrapper.classList.remove('hidden');
+                renderPublicSegmentPills(activeSegments);
+            } else {
+                navWrapper.classList.add('hidden');
+            }
 
-                let optionsHtml = '';
-                q.options.forEach((optText, optIdx) => {
-                    const inputId = `${q.id}_opt_${optIdx}`;
-                    optionsHtml += `
-                        <label for="${inputId}" class="option-card flex items-center gap-3.5 p-3.5 rounded-xl border border-zinc-200 cursor-pointer hover:bg-orange-50/40 transition select-none">
-                            <input type="checkbox" id="${inputId}" name="${q.id}" value="${escapeHtml(optText)}" 
-                                onchange="handleCheckboxBehavior('${q.id}', this, ${q.multiple})"
-                                class="unm-checkbox">
-                            <span class="text-sm font-medium text-zinc-800 leading-snug">${escapeHtml(optText)}</span>
-                        </label>
-                    `;
-                });
+            if (publicSegmentViewMode === 'step' && activeSegments.length > 1) {
+                stepControls.classList.remove('hidden');
+                document.getElementById('step-segment-indicator').textContent = `Segmen ${activePublicSegmentIndex + 1} dari ${activeSegments.length}`;
+                document.getElementById('btn-prev-segment').disabled = activePublicSegmentIndex === 0;
+                document.getElementById('btn-next-segment').disabled = activePublicSegmentIndex === activeSegments.length - 1;
+            } else {
+                stepControls.classList.add('hidden');
+            }
 
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-3 mb-4">
-                        <div class="flex items-start gap-3">
-                            <span class="w-7 h-7 rounded-lg bg-unm-black text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                                ${idx + 1}
-                            </span>
-                            <div>
-                                <h4 class="text-base font-bold text-zinc-900 leading-snug">
-                                    ${escapeHtml(q.text)} ${q.required ? '<span class="text-unm-orange">*</span>' : ''}
-                                </h4>
-                                <div class="mt-1.5">${badgeMode}</div>
+            let globalQuestionNumber = 0;
+
+            activeSegments.forEach((seg, segIdx) => {
+                const isHiddenInStepMode = publicSegmentViewMode === 'step' && segIdx !== activePublicSegmentIndex;
+
+                const segWrapper = document.createElement('div');
+                segWrapper.id = `public-segment-block-${segIdx}`;
+                segWrapper.className = `space-y-4 scroll-mt-24 ${isHiddenInStepMode ? 'hidden' : 'fade-in'}`;
+
+                const segHeader = document.createElement('div');
+                segHeader.className = 'bg-unm-black text-white rounded-2xl p-5 sm:p-6 shadow-sm border-l-4 border-unm-orange flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                segHeader.innerHTML = `
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-unm-orange to-unm-orangeDark text-white font-extrabold text-sm flex items-center justify-center shrink-0 border border-unm-gold/40">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-unm-gold">
+                                Segmen ${segIdx + 1} dari ${activeSegments.length}
                             </div>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-white leading-snug">
+                                ${escapeHtml(seg.name)}
+                            </h3>
+                            ${seg.description ? `<p class="text-xs sm:text-sm text-zinc-300 mt-1">${escapeHtml(seg.description)}</p>` : ''}
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        ${optionsHtml}
-                    </div>
+                    <span class="self-start sm:self-center px-3 py-1 rounded-full bg-unm-darkGray text-unm-gold text-xs font-bold border border-zinc-700 shrink-0">
+                        ${seg.questions.length} Pertanyaan
+                    </span>
                 `;
-                container.appendChild(card);
+                segWrapper.appendChild(segHeader);
+
+                seg.questions.forEach((q) => {
+                    globalQuestionNumber++;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl shadow-sm border border-zinc-200 p-6 sm:p-7 transition hover:border-orange-200';
+
+                    const badgeMode = q.multiple 
+                        ? `<span class="text-[11px] font-medium text-zinc-500 bg-zinc-100 px-2.5 py-0.5 rounded-md">Dapat mencentang lebih dari 1 opsi</span>`
+                        : `<span class="text-[11px] font-medium text-unm-orangeDark bg-unm-orangeLight px-2.5 py-0.5 rounded-md">Centang 1 opsi pilihan</span>`;
+
+                    let optionsHtml = '';
+                    q.options.forEach((optText, optIdx) => {
+                        const inputId = `${q.id}_opt_${optIdx}`;
+                        optionsHtml += `
+                            <label for="${inputId}" class="option-card flex items-center gap-3.5 p-3.5 rounded-xl border border-zinc-200 cursor-pointer hover:bg-orange-50/40 transition select-none">
+                                <input type="checkbox" id="${inputId}" name="${q.id}" value="${escapeHtml(optText)}" 
+                                    onchange="handleCheckboxBehavior('${q.id}', this, ${q.multiple})"
+                                    class="unm-checkbox">
+                                <span class="text-sm font-medium text-zinc-800 leading-snug">${escapeHtml(optText)}</span>
+                            </label>
+                        `;
+                    });
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div class="flex items-start gap-3">
+                                <span class="w-7 h-7 rounded-lg bg-unm-black text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                    ${globalQuestionNumber}
+                                </span>
+                                <div>
+                                    <h4 class="text-base font-bold text-zinc-900 leading-snug">
+                                        ${escapeHtml(q.text)} ${q.required ? '<span class="text-unm-orange">*</span>' : ''}
+                                    </h4>
+                                    <div class="mt-1.5">${badgeMode}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            ${optionsHtml}
+                        </div>
+                    `;
+                    segWrapper.appendChild(card);
+                });
+
+                container.appendChild(segWrapper);
             });
         }
 
-        // Jika pertanyaan diset hanya boleh 1 centang, otomatis uncheck kotak lain pada pertanyaan yang sama
         function handleCheckboxBehavior(questionId, currentCheckbox, isMultiple) {
             if (!isMultiple && currentCheckbox.checked) {
                 const allBoxes = document.querySelectorAll(`input[name="${questionId}"]`);
@@ -820,22 +1148,38 @@
             const identity = document.getElementById('resp-id').value.trim();
             const email = document.getElementById('resp-email').value.trim();
 
-            // Validasi Pertanyaan Wajib
+            const orderedQuestions = [];
+            getOrderedActiveSegments().forEach(seg => {
+                seg.questions.forEach(q => orderedQuestions.push(q));
+            });
+
             const answers = [];
-            for (let i = 0; i < appData.questions.length; i++) {
-                const q = appData.questions[i];
+            for (let i = 0; i < orderedQuestions.length; i++) {
+                const q = orderedQuestions[i];
                 const checkedBoxes = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`));
                 const selectedValues = checkedBoxes.map(cb => cb.value);
 
                 if (q.required && selectedValues.length === 0) {
-                    showToast(`Pertanyaan nomor ${i + 1} wajib dicentang minimal satu jawaban!`, 'warning');
-                    const firstBox = document.querySelector(`input[name="${q.id}"]`);
-                    if (firstBox) firstBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const segName = q.segment || 'Umum';
+                    if (publicSegmentViewMode === 'step') {
+                        const segs = getOrderedActiveSegments();
+                        const targetSegIdx = segs.findIndex(s => s.name === segName);
+                        if (targetSegIdx !== -1 && targetSegIdx !== activePublicSegmentIndex) {
+                            activePublicSegmentIndex = targetSegIdx;
+                            renderPublicSurvey();
+                        }
+                    }
+                    showToast(`Pertanyaan nomor ${i + 1} (${segName}) wajib dicentang minimal satu jawaban!`, 'warning');
+                    setTimeout(() => {
+                        const firstBox = document.querySelector(`input[name="${q.id}"]`);
+                        if (firstBox) firstBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 80);
                     return;
                 }
 
                 answers.push({
                     questionId: q.id,
+                    segment: q.segment || 'Umum',
                     questionText: q.text,
                     entryId: q.entryId,
                     selected: selectedValues
@@ -846,7 +1190,6 @@
             btnSubmit.disabled = true;
             btnSubmit.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim ke Google Form...</span>`;
 
-            // 1. Kirim ke Google Form jika URL dikonfigurasi
             let gformSent = false;
             const actionUrl = (appData.googleForm.actionUrl || '').trim();
 
@@ -857,7 +1200,6 @@
                     if (appData.googleForm.entryId) formData.append(appData.googleForm.entryId, identity);
                     if (appData.googleForm.entryEmail && email) formData.append(appData.googleForm.entryEmail, email);
 
-                    // Untuk Google Form Checkbox: append setiap nilai yang dicentang dengan entryId yang sama
                     answers.forEach(ans => {
                         if (ans.entryId && ans.selected.length > 0) {
                             ans.selected.forEach(val => {
@@ -866,7 +1208,6 @@
                         }
                     });
 
-                    // Fetch dengan mode no-cors agar tidak terblokir CORS Google Forms
                     await fetch(actionUrl, {
                         method: 'POST',
                         mode: 'no-cors',
@@ -881,7 +1222,6 @@
                 }
             }
 
-            // 2. Simpan ke Rekap Lokal sebagai cadangan
             const record = {
                 timestamp: new Date().toLocaleString('id-ID'),
                 name,
@@ -893,7 +1233,6 @@
             localResponses.unshift(record);
             saveResponses();
 
-            // 3. Tampilkan Layar Sukses
             btnSubmit.disabled = false;
             btnSubmit.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Kirim Jawaban Kuesioner</span>`;
 
@@ -931,7 +1270,215 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ==================== FUNGSI ADMIN: KELOLA PERTANYAAN & OPSI CENTANG ====================
+        // ==================== FUNGSI ADMIN: KELOLA SEGMEN PERTANYAAN ====================
+        function renderAdminSegments() {
+            ensureSegmentsIntegrity(appData);
+            document.getElementById('admin-seg-count').textContent = appData.segments.length;
+
+            const newQSegSelect = document.getElementById('new-q-segment');
+            const prevNewQSeg = newQSegSelect.value;
+            newQSegSelect.innerHTML = appData.segments.map(seg =>
+                `<option value="${escapeHtml(seg.name)}">${escapeHtml(seg.name)}</option>`
+            ).join('') + `<option value="__NEW__">+ Buat Segmen Baru...</option>`;
+            if (prevNewQSeg && (prevNewQSeg === '__NEW__' || appData.segments.some(s => s.name === prevNewQSeg))) {
+                newQSegSelect.value = prevNewQSeg;
+            }
+            toggleCustomSegmentInput();
+
+            const filterSelect = document.getElementById('admin-filter-segment');
+            const prevFilter = filterSelect.value || 'ALL';
+            filterSelect.innerHTML = `<option value="ALL">Semua Segmen (${appData.questions.length})</option>` +
+                appData.segments.map(seg => {
+                    const count = appData.questions.filter(q => (q.segment || 'Umum') === seg.name).length;
+                    return `<option value="${escapeHtml(seg.name)}">${escapeHtml(seg.name)} (${count})</option>`;
+                }).join('');
+            if (prevFilter === 'ALL' || appData.segments.some(s => s.name === prevFilter)) {
+                filterSelect.value = prevFilter;
+            } else {
+                filterSelect.value = 'ALL';
+            }
+
+            const listEl = document.getElementById('admin-segments-list');
+            listEl.innerHTML = '';
+
+            appData.segments.forEach((seg, idx) => {
+                const qCount = appData.questions.filter(q => (q.segment || 'Umum') === seg.name).length;
+                const row = document.createElement('div');
+                row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-50 hover:bg-orange-50/30 p-3.5 rounded-xl border border-zinc-200 transition';
+                row.innerHTML = `
+                    <div class="flex items-start gap-3 flex-grow">
+                        <span class="w-6 h-6 rounded-md bg-unm-black text-unm-gold font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                            ${idx + 1}
+                        </span>
+                        <div class="flex-grow">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-zinc-900 text-xs sm:text-sm">${escapeHtml(seg.name)}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-unm-orangeLight text-unm-orangeDark text-[11px] font-semibold border border-orange-200">
+                                    ${qCount} Pertanyaan
+                                </span>
+                            </div>
+                            ${seg.description ? `<p class="text-xs text-zinc-500 mt-0.5">${escapeHtml(seg.description)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                        <button type="button" onclick="moveSegment(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                            class="p-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 text-xs" title="Geser Segmen Naik">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" onclick="moveSegment(${idx}, 1)" ${idx === appData.segments.length - 1 ? 'disabled' : ''}
+                            class="p-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 text-xs" title="Geser Segmen Turun">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" onclick="toggleEditSegmentBox(${idx})"
+                            class="px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-unm-black hover:text-white text-zinc-700 text-xs font-semibold transition" title="Edit Segmen">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <button type="button" onclick="deleteSegment(${idx})"
+                            class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold transition" title="Hapus Segmen">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+
+                const editWrapper = document.createElement('div');
+                editWrapper.id = `edit-seg-box-${idx}`;
+                editWrapper.className = 'hidden bg-white p-3.5 rounded-xl border border-unm-orange/50 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end';
+                editWrapper.innerHTML = `
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Ubah Nama Segmen</label>
+                        <input type="text" id="edit-seg-name-${idx}" value="${escapeHtml(seg.name)}"
+                            class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs font-semibold">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Ubah Deskripsi Segmen</label>
+                        <input type="text" id="edit-seg-desc-${idx}" value="${escapeHtml(seg.description || '')}"
+                            class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs">
+                    </div>
+                    <div class="sm:col-span-2 flex gap-1.5">
+                        <button type="button" onclick="saveSegmentEdit(${idx})" class="flex-1 px-3 py-1.5 rounded-lg bg-unm-orange text-white text-xs font-bold">
+                            Simpan
+                        </button>
+                        <button type="button" onclick="toggleEditSegmentBox(${idx})" class="px-2.5 py-1.5 rounded-lg bg-zinc-100 text-zinc-600 text-xs font-semibold">
+                            Batal
+                        </button>
+                    </div>
+                `;
+
+                listEl.appendChild(row);
+                listEl.appendChild(editWrapper);
+            });
+        }
+
+        function createSegment() {
+            const nameInput = document.getElementById('new-seg-name');
+            const descInput = document.getElementById('new-seg-desc');
+            const name = nameInput.value.trim();
+            const description = descInput.value.trim();
+
+            if (!name) {
+                showToast('Nama segmen tidak boleh kosong!', 'warning');
+                return;
+            }
+            if (appData.segments.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Nama segmen tersebut sudah ada!', 'warning');
+                return;
+            }
+
+            appData.segments.push({ name, description });
+            nameInput.value = '';
+            descInput.value = '';
+            saveAppData();
+            showToast(`Segmen "${name}" berhasil ditambahkan!`, 'success');
+        }
+
+        function toggleEditSegmentBox(idx) {
+            const box = document.getElementById(`edit-seg-box-${idx}`);
+            if (box) box.classList.toggle('hidden');
+        }
+
+        function saveSegmentEdit(idx) {
+            const oldName = appData.segments[idx].name;
+            const newName = document.getElementById(`edit-seg-name-${idx}`).value.trim();
+            const newDesc = document.getElementById(`edit-seg-desc-${idx}`).value.trim();
+
+            if (!newName) {
+                showToast('Nama segmen tidak boleh kosong!', 'warning');
+                return;
+            }
+            const duplicate = appData.segments.some((s, i) => i !== idx && s.name.toLowerCase() === newName.toLowerCase());
+            if (duplicate) {
+                showToast('Nama segmen sudah digunakan oleh segmen lain!', 'warning');
+                return;
+            }
+
+            appData.segments[idx].name = newName;
+            appData.segments[idx].description = newDesc;
+
+            appData.questions.forEach(q => {
+                if ((q.segment || 'Umum') === oldName) {
+                    q.segment = newName;
+                }
+            });
+
+            saveAppData();
+            showToast('Segmen berhasil diperbarui!', 'success');
+        }
+
+        function moveSegment(idx, direction) {
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= appData.segments.length) return;
+            const temp = appData.segments[idx];
+            appData.segments[idx] = appData.segments[targetIdx];
+            appData.segments[targetIdx] = temp;
+            saveAppData();
+        }
+
+        function deleteSegment(idx) {
+            const segToDelete = appData.segments[idx];
+            if (!segToDelete) return;
+
+            if (appData.segments.length <= 1 && segToDelete.name === 'Umum') {
+                showToast('Segmen default "Umum" tidak dapat dihapus jika menjadi satu-satunya segmen.', 'warning');
+                return;
+            }
+
+            appData.segments.splice(idx, 1);
+            let movedCount = 0;
+            appData.questions.forEach(q => {
+                if ((q.segment || 'Umum') === segToDelete.name) {
+                    q.segment = 'Umum';
+                    movedCount++;
+                }
+            });
+
+            saveAppData();
+            showToast(
+                movedCount > 0
+                    ? `Segmen "${segToDelete.name}" dihapus. ${movedCount} pertanyaan dipindahkan ke segmen "Umum".`
+                    : `Segmen "${segToDelete.name}" berhasil dihapus.`,
+                'success'
+            );
+        }
+
+        function toggleCustomSegmentInput() {
+            const select = document.getElementById('new-q-segment');
+            const wrapper = document.getElementById('new-q-custom-seg-wrapper');
+            if (select.value === '__NEW__') {
+                wrapper.classList.remove('hidden');
+                document.getElementById('new-q-custom-segment').focus();
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function changeQuestionSegment(qIdx, newSegmentName) {
+            if (!appData.questions[qIdx]) return;
+            appData.questions[qIdx].segment = newSegmentName;
+            saveAppData();
+            showToast(`Pertanyaan dipindahkan ke segmen "${newSegmentName}".`, 'success');
+        }
+
+        // ==================== FUNGSI ADMIN: KELOLA PERTANYAAN ====================
         function initNewOptionInputs() {
             const list = document.getElementById('new-options-list');
             list.innerHTML = '';
@@ -962,6 +1509,17 @@
             const required = document.getElementById('new-q-required').checked;
             const multiple = document.getElementById('new-q-multiple').checked;
 
+            const segSelect = document.getElementById('new-q-segment').value;
+            let segment = segSelect;
+            if (segSelect === '__NEW__') {
+                segment = document.getElementById('new-q-custom-segment').value.trim();
+                if (!segment) {
+                    showToast('Masukkan nama segmen baru terlebih dahulu!', 'warning');
+                    return;
+                }
+            }
+            if (!segment) segment = 'Umum';
+
             const optInputs = Array.from(document.querySelectorAll('.new-opt-input'));
             const options = optInputs.map(inp => inp.value.trim()).filter(v => v !== '');
 
@@ -976,6 +1534,7 @@
 
             const newQuestion = {
                 id: 'q_' + Date.now(),
+                segment,
                 text,
                 entryId,
                 required,
@@ -986,12 +1545,14 @@
             appData.questions.push(newQuestion);
             saveAppData();
 
-            // Reset input form tambah
             document.getElementById('new-q-text').value = '';
             document.getElementById('new-q-entry').value = '';
+            document.getElementById('new-q-custom-segment').value = '';
+            document.getElementById('new-q-segment').value = segment;
+            toggleCustomSegmentInput();
             initNewOptionInputs();
 
-            showToast('Pertanyaan baru berhasil ditambahkan!', 'success');
+            showToast(`Pertanyaan baru ditambahkan ke segmen "${segment}"!`, 'success');
         }
 
         function renderAdminQuestions() {
@@ -999,6 +1560,7 @@
             document.getElementById('admin-survey-desc').value = appData.description;
             document.getElementById('admin-q-count').textContent = appData.questions.length;
 
+            const filterVal = document.getElementById('admin-filter-segment')?.value || 'ALL';
             const list = document.getElementById('admin-questions-list');
             list.innerHTML = '';
 
@@ -1007,7 +1569,13 @@
                 return;
             }
 
+            let displayedCount = 0;
+
             appData.questions.forEach((q, qIdx) => {
+                const qSegment = q.segment || 'Umum';
+                if (filterVal !== 'ALL' && qSegment !== filterVal) return;
+                displayedCount++;
+
                 const item = document.createElement('div');
                 item.className = 'bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 shadow-sm space-y-4';
 
@@ -1027,6 +1595,10 @@
                     `;
                 });
 
+                const segmentOptionsHtml = appData.segments.map(seg =>
+                    `<option value="${escapeHtml(seg.name)}" ${seg.name === qSegment ? 'selected' : ''}>${escapeHtml(seg.name)}</option>`
+                ).join('');
+
                 item.innerHTML = `
                     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-3">
                         <div class="flex items-start gap-3 flex-grow">
@@ -1034,10 +1606,15 @@
                                 ${qIdx + 1}
                             </span>
                             <div class="flex-grow">
+                                <div class="mb-1.5">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-unm-black text-unm-gold text-[11px] font-bold">
+                                        <i class="fa-solid fa-layer-group text-unm-orange"></i> ${escapeHtml(qSegment)}
+                                    </span>
+                                </div>
                                 <p class="font-bold text-zinc-900 text-sm sm:text-base">${escapeHtml(q.text)}</p>
-                                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px]">
+                                <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
                                     <span class="px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 font-mono">
-                                        Entry: ${q.entryId || 'Belum diset'}
+                                        Entry: ${escapeHtml(q.entryId || 'Belum diset')}
                                     </span>
                                     <span class="px-2 py-0.5 rounded ${q.multiple ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-unm-orangeDark'} font-semibold">
                                         ${q.multiple ? 'Multi-Centang' : 'Single-Centang'}
@@ -1045,6 +1622,13 @@
                                     <span class="px-2 py-0.5 rounded ${q.required ? 'bg-red-50 text-red-700' : 'bg-zinc-100 text-zinc-500'}">
                                         ${q.required ? 'Wajib' : 'Opsional'}
                                     </span>
+                                    <div class="inline-flex items-center gap-1.5 ml-0 sm:ml-2">
+                                        <span class="text-zinc-500 font-semibold">Pindah Segmen:</span>
+                                        <select onchange="changeQuestionSegment(${qIdx}, this.value)"
+                                            class="px-2 py-0.5 rounded border border-zinc-300 bg-white text-zinc-800 font-semibold focus:border-unm-orange outline-none">
+                                            ${segmentOptionsHtml}
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1064,13 +1648,11 @@
                         </div>
                     </div>
 
-                    <!-- Daftar Opsi Centang pada Pertanyaan Ini -->
                     <div class="space-y-2">
                         <p class="text-xs font-bold text-zinc-500 uppercase">Pilihan Jawaban Centang:</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             ${optionsHtml}
                         </div>
-                        <!-- Tambah Opsi Baru Langsung di Pertanyaan Ini -->
                         <div class="flex items-center gap-2 pt-2">
                             <input type="text" id="add-opt-input-${qIdx}" placeholder="Tambah opsi centang baru..."
                                 class="flex-grow px-3 py-1.5 rounded-lg border border-zinc-300 focus:border-unm-orange outline-none text-xs">
@@ -1083,6 +1665,10 @@
                 `;
                 list.appendChild(item);
             });
+
+            if (displayedCount === 0) {
+                list.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">Tidak ada pertanyaan pada segmen yang dipilih.</div>`;
+            }
         }
 
         function addOptionToExistingQuestion(qIdx) {
@@ -1136,9 +1722,186 @@
         }
 
         function resetToDefaultQuestions() {
+            appData.segments = JSON.parse(JSON.stringify(DEFAULT_DATA.segments));
             appData.questions = JSON.parse(JSON.stringify(DEFAULT_DATA.questions));
             saveAppData();
-            showToast('Pertanyaan dikembalikan ke contoh standar UNM.', 'success');
+            showToast('Segmen dan pertanyaan dikembalikan ke contoh standar UNM.', 'success');
+        }
+
+        // ==================== FUNGSI ADMIN: IMPORT EXCEL (SHEETJS) ====================
+        function downloadExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel sedang dimuat, silakan coba beberapa detik lagi.', 'warning');
+                return;
+            }
+
+            const templateRows = [
+                {
+                    'Segmen': 'Bagian A: Profil Akademik',
+                    'Pertanyaan': 'Layanan digital UNM mana saja yang paling sering Anda gunakan?',
+                    'Opsi Jawaban': 'SIAKAD UNM; SYAM-OK; Perpustakaan Digital; Layanan Persuratan',
+                    'Tipe Centang': 'Multi',
+                    'Wajib': 'Ya',
+                    'Entry ID Google Form': 'entry.300001'
+                },
+                {
+                    'Segmen': 'Bagian B: Evaluasi Pelayanan',
+                    'Pertanyaan': 'Bagaimana penilaian Anda terhadap kecepatan layanan administrasi fakultas?',
+                    'Opsi Jawaban': 'Sangat Memuaskan; Memuaskan; Cukup Memuaskan; Kurang Memuaskan',
+                    'Tipe Centang': 'Single',
+                    'Wajib': 'Ya',
+                    'Entry ID Google Form': 'entry.300002'
+                }
+            ];
+
+            const worksheet = XLSX.utils.json_to_sheet(templateRows);
+            worksheet['!cols'] = [
+                { wch: 30 },
+                { wch: 52 },
+                { wch: 60 },
+                { wch: 15 },
+                { wch: 10 },
+                { wch: 24 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Template_Pertanyaan');
+            XLSX.writeFile(workbook, 'Template_Pertanyaan_Kuesioner_UNM.xlsx');
+            showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+        }
+
+        function handleExcelFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum siap. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            document.getElementById('excel-file-label').textContent = `File terpilih: ${file.name}`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+                    if (!rows || rows.length === 0) {
+                        showToast('File Excel kosong atau tidak memiliki baris data.', 'warning');
+                        cancelExcelImport();
+                        return;
+                    }
+
+                    const imported = [];
+                    rows.forEach((row, index) => {
+                        const normalizedRow = {};
+                        Object.keys(row).forEach(k => {
+                            normalizedRow[k.trim().toLowerCase()] = String(row[k]).trim();
+                        });
+
+                        const rawSegment = normalizedRow['segmen'] || normalizedRow['bagian'] || normalizedRow['kategori'] || normalizedRow['segment'] || '';
+                        const segment = rawSegment || 'Umum';
+                        const qText = normalizedRow['pertanyaan'] || normalizedRow['soal'] || normalizedRow['question'] || '';
+                        const rawOptions = normalizedRow['opsi jawaban'] || normalizedRow['pilihan jawaban'] || normalizedRow['opsi'] || normalizedRow['options'] || '';
+                        const rawType = (normalizedRow['tipe centang'] || normalizedRow['tipe'] || normalizedRow['type'] || 'multi').toLowerCase();
+                        const rawReq = (normalizedRow['wajib'] || normalizedRow['required'] || 'ya').toLowerCase();
+                        const entryId = normalizedRow['entry id google form'] || normalizedRow['entry id'] || normalizedRow['entry'] || '';
+
+                        if (!qText) return;
+
+                        const separator = rawOptions.includes(';') ? ';' : (rawOptions.includes('|') ? '|' : ';');
+                        let options = rawOptions
+                            .split(separator)
+                            .map(opt => opt.trim())
+                            .filter(opt => opt !== '');
+
+                        if (options.length === 0) {
+                            options = ['Ya', 'Tidak'];
+                        }
+
+                        const isMultiple = !(rawType.includes('single') || rawType.includes('tunggal') || rawType === '1');
+                        const isRequired = !(rawReq === 'tidak' || rawReq === 'no' || rawReq === 'false' || rawReq === '0' || rawReq === 'opsional');
+
+                        imported.push({
+                            id: `q_excel_${Date.now()}_${index}`,
+                            segment: segment,
+                            text: qText,
+                            options: options,
+                            multiple: isMultiple,
+                            required: isRequired,
+                            entryId: entryId
+                        });
+                    });
+
+                    if (imported.length === 0) {
+                        showToast('Tidak ditemukan kolom "Pertanyaan" yang valid pada file Excel.', 'error');
+                        cancelExcelImport();
+                        return;
+                    }
+
+                    parsedExcelQuestions = imported;
+                    renderExcelPreview();
+                    showToast(`Berhasil membaca ${imported.length} pertanyaan dari file Excel.`, 'success');
+                } catch (err) {
+                    console.error('Gagal mem-parsing Excel:', err);
+                    showToast('Gagal membaca file Excel. Pastikan format file valid (.xlsx/.xls/.csv).', 'error');
+                    cancelExcelImport();
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderExcelPreview() {
+            const previewBox = document.getElementById('excel-preview-box');
+            const summaryEl = document.getElementById('excel-preview-summary');
+            const listEl = document.getElementById('excel-preview-list');
+
+            previewBox.classList.remove('hidden');
+            summaryEl.textContent = `${parsedExcelQuestions.length} pertanyaan berhasil dibaca dan siap diimpor:`;
+
+            listEl.innerHTML = parsedExcelQuestions.map((q, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 py-2 border-b border-zinc-100 last:border-none">
+                    <div class="font-semibold text-zinc-800">
+                        <span class="inline-block px-2 py-0.5 rounded bg-unm-black text-unm-gold text-[10px] font-bold mr-1.5">
+                            ${escapeHtml(q.segment || 'Umum')}
+                        </span>
+                        <span class="text-unm-orange font-bold">${idx + 1}.</span> ${escapeHtml(q.text)}
+                    </div>
+                    <div class="text-[11px] text-zinc-500 shrink-0">
+                        ${q.options.length} opsi &bull; ${q.multiple ? 'Multi-Centang' : 'Single'} &bull; ${q.required ? 'Wajib' : 'Opsional'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function confirmExcelImport() {
+            if (parsedExcelQuestions.length === 0) return;
+
+            const mode = document.querySelector('input[name="excel-import-mode"]:checked').value;
+            const totalImported = parsedExcelQuestions.length;
+
+            if (mode === 'replace') {
+                appData.segments = [];
+                appData.questions = [...parsedExcelQuestions];
+            } else {
+                appData.questions = [...appData.questions, ...parsedExcelQuestions];
+            }
+
+            saveAppData();
+            cancelExcelImport();
+            showToast(`${totalImported} pertanyaan berhasil diimpor (${mode === 'replace' ? 'Mengganti semua pertanyaan' : 'Ditambahkan ke daftar'})!`, 'success');
+        }
+
+        function cancelExcelImport() {
+            parsedExcelQuestions = [];
+            const fileInput = document.getElementById('excel-upload-input');
+            if (fileInput) fileInput.value = '';
+            document.getElementById('excel-file-label').textContent = 'Klik untuk memilih file Excel (.xlsx, .xls, .csv)';
+            document.getElementById('excel-preview-box').classList.add('hidden');
         }
 
         // ==================== FUNGSI ADMIN: KONFIGURASI GOOGLE FORM ====================
@@ -1157,6 +1920,7 @@
                 row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50 p-3 rounded-xl border border-zinc-200';
                 row.innerHTML = `
                     <div class="text-xs font-semibold text-zinc-800 sm:w-2/3">
+                        <span class="inline-block px-1.5 py-0.5 rounded bg-unm-black text-unm-gold text-[10px] font-bold mr-1">${escapeHtml(q.segment || 'Umum')}</span>
                         <span class="text-unm-orange font-bold">#${idx + 1}</span> ${escapeHtml(q.text)}
                     </div>
                     <input type="text" data-q-index="${idx}" value="${escapeHtml(q.entryId || '')}" placeholder="entry.xxxxxx"
@@ -1255,9 +2019,10 @@
                 return;
             }
 
-            const headers = ['No', 'Waktu', 'Nama Lengkap', 'NIM/NIP/Instansi', 'Email', 'Status Google Form'];
+            const headers = ['No', 'Waktu', 'Nama Lengkap', 'NIM/NIP/Instansi', 'Email/Kontak', 'Status Google Form'];
             appData.questions.forEach((q, idx) => {
-                headers.push(`P${idx + 1}: ${q.text}`);
+                const segLabel = q.segment || 'Umum';
+                headers.push(`[${segLabel}] P${idx + 1}: ${q.text}`);
             });
 
             const csvRows = [headers.map(h => `"${h.replace(/"/g, '""')}"`).join(',')];
@@ -1312,6 +2077,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initNewOptionInputs();
             renderPublicSurvey();
+            renderAdminSegments();
             updateResponseCountBadge();
         });
     </script>
